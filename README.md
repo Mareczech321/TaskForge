@@ -153,4 +153,4 @@ See the [`LICENSE`](LICENSE) file for details.
 
 ---
 
-Built with ❤️ in C++ for CLI productivity.
+*README.md and project idea by chatGPT
