@@ -149,7 +149,3 @@ See the [`LICENSE`](LICENSE) file for details.
 
 - GitHub: [@Mareczech321](https://github.com/Mareczech321)
 - Issues & Suggestions: [Open a GitHub Issue](https://github.com/Mareczech321/TaskForge/issues)
-
----
-
-###### *README.md and project idea by chatGPT
