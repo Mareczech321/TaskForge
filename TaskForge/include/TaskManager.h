@@ -22,6 +22,7 @@ class TaskMNGR {
 		std::tuple<std::vector<Task>, std::filesystem::path, nlohmann::json> loadFile(std::filesystem::path folderPath2 = std::filesystem::current_path());
 		std::fstream saveFile(std::filesystem::path folderPath = std::filesystem::current_path());
 		std::string getFolderPathFromConfig();
+		std::string getConfigPath();
 		bool isFileEmpty(const std::string& filename);
 		std::fstream resetFilePath();
 		void searchTasks(const std::string& searchTerm, std::string& type);

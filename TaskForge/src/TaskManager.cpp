@@ -28,7 +28,25 @@ bool parseDateToTimeT(const std::string& date_str, std::time_t& out_time);
 
 
 TaskMNGR::TaskMNGR() {
-    
+    if (isFileEmpty(getConfigPath())) {
+        resetFilePath();
+    }
+}
+
+std::string TaskMNGR::getConfigPath() {
+    wchar_t* appData = nullptr;
+    size_t size = 0;
+    fs::path folder = fs::current_path();
+
+    _wdupenv_s(&appData, &size, L"APPDATA");
+    if (appData != nullptr) {
+        folder = fs::path(appData) / "TaskForge";
+        free(appData);
+    }
+
+    error_code ec;
+    fs::create_directories(folder, ec);
+    return (folder / "config.cfg").u8string();
 }
 
 void TaskMNGR::addTask() {
@@ -39,10 +57,10 @@ void TaskMNGR::addTask() {
 	fs::path fullPath;
     vector<Task> tasks;
 
-    if (isFileEmpty("config.cfg")) {
+    if (isFileEmpty(getConfigPath())) {
         std::tie(tasks, fullPath, jsonFile) = loadFile();
-        if (tasks.empty() || fullPath.empty()) {
-            Color("No tasks found or file path is invalid.\n", "red", true);
+        if (fullPath.empty()) {
+            Color("File path is invalid.\n", "red", true);
             return;
         }
     }else{
@@ -54,21 +72,21 @@ void TaskMNGR::addTask() {
         }
 
         std::tie(tasks, fullPath, jsonFile) = loadFile(folderPath);
-        if (tasks.empty() || fullPath.empty()) {
-            Color("No tasks found or file path is invalid.\n", "red", true);
+        if (fullPath.empty()) {
+            Color("File path is invalid.\n", "red", true);
             return;
         }
     }
     if (!fs::exists(fullPath)) {
         Color("File does not exist.\nCreating a new one!\n", "red", true);
-        fstream newFile(fileName, ios::out);
+        fstream newFile(fullPath, ios::out);
     }
 
     Color("Enter description of new task:\n> ", "bright_green");
-    std::getline(cin, description);
+    readLine(description);
 
     Color("Enter due date of new task:\n> ", "bright_green");
-    std::getline(cin, dueDate);
+    readLine(dueDate);
 
     Color("Enter priority of new task (number):\n> ", "bright_green");
     while (!(cin >> priority)) {
@@ -79,7 +97,7 @@ void TaskMNGR::addTask() {
     cin.ignore();
 
     Color("Enter up to 3 tags (comma-separated):\n> ", "bright_green");
-    std::getline(cin, input);
+    readLine(input);
     istringstream iss(input);
     while (std::getline(iss, tag, ',')) {
         if (!tag.empty()) tags.push_back(tag);
@@ -118,7 +136,7 @@ void TaskMNGR::listTasks(string sort, string order) {
     fs::path fullPath;
     vector<Task> tasks;
 
-    if (isFileEmpty("config.cfg")) {
+    if (isFileEmpty(getConfigPath())) {
         std::tie(tasks, fullPath, jsonFile) = loadFile();
     }
     else {
@@ -179,7 +197,7 @@ void TaskMNGR::listTasks(string sort, string order) {
                 return a.getPriority() < b.getPriority();
                 });
         }
-    }else if (sort != "priority" || sort != "due") {
+    }else if (sort != "id") {
 		Color("Invalid sort option. Use 'due' or 'priority'.\n", "red", true);
     }
 
@@ -207,7 +225,7 @@ int TaskMNGR::editTask(int id) {
 	json jsonFile;
     vector<Task> tasks;
 
-    if (isFileEmpty("config.cfg")) {
+    if (isFileEmpty(getConfigPath())) {
         std::tie(tasks, fullPath, jsonFile) = loadFile();
         if (tasks.empty() || fullPath.empty()) {
             return 1;
@@ -248,7 +266,7 @@ int TaskMNGR::editTask(int id) {
                 Color("[4] Tags\n> ", "bright_green");
 
                 string choiceInput;
-                std::getline(cin, choiceInput);
+                readLine(choiceInput);
                 try {
                     temp = stoi(choiceInput);
                 }
@@ -260,19 +278,19 @@ int TaskMNGR::editTask(int id) {
             switch (temp) {
             case 1:
                 Color("Enter new description:\n> ", "magenta");
-                std::getline(cin, tempStr);
+                readLine(tempStr);
                 task.setDescription(tempStr);
                 break;
 
             case 2:
                 Color("Enter new due date:\n> ", "magenta");
-                std::getline(cin, tempStr);
+                readLine(tempStr);
                 task.setDueDate(tempStr);
                 break;
 
             case 3:
                 Color("Enter new priority:\n> ", "cyan");
-                std::getline(cin, tempStr);
+                readLine(tempStr);
                 try {
                     temp2 = stoi(tempStr);
                     task.setPriority(temp2);
@@ -284,7 +302,7 @@ int TaskMNGR::editTask(int id) {
 
             case 4:
                 Color("Enter new tags (comma-separated, max 3):\n> ", "bright_green");
-                std::getline(cin, tempStr);
+                readLine(tempStr);
                 tags.clear();
                 {
                     istringstream iss(tempStr);
@@ -327,7 +345,7 @@ int TaskMNGR::deleteTask(int id) {
 	json jsonFile;
     vector<Task> tasks;
 
-    if (isFileEmpty("config.cfg")) {
+    if (isFileEmpty(getConfigPath())) {
         std::tie(tasks, fullPath, jsonFile) = loadFile();
 
     }
@@ -391,7 +409,7 @@ void TaskMNGR::searchTasks(const std::string& searchTerm, std::string& type) {
     fs::path fullPath;
     vector<Task> tasks;
 
-    if (isFileEmpty("config.cfg")) {
+    if (isFileEmpty(getConfigPath())) {
         std::tie(tasks, fullPath, jsonFile) = loadFile();
     }
     else {
@@ -506,21 +524,21 @@ std::tuple<std::vector<Task>, std::filesystem::path, json> TaskMNGR::loadFile(fs
     json jsonFile;
     vector<Task> tasks;
 
-    if (isFileEmpty("config.cfg")) {
+    if (isFileEmpty(getConfigPath())) {
         Color("Is the file in the same folder as this .exe file? (Y/N):\n> ", "red");
-        std::getline(cin, confirm);
+        readLine(confirm);
 
         if (confirm == "Y" || confirm == "y") {
             Color("Proceeding...\n", "white");
-            folderPath = fs::current_path().string();
+            folderPath = fs::current_path().u8string();
         }
         else {
             Color("Specify the path:\n> ", "yellow");
-            std::getline(cin, folderPath);
+            readLine(folderPath);
         }
 
         Color("Enter the file name:\n> ", "blue");
-        std::getline(cin, fileName);
+        readLine(fileName);
         if (!endsWith(fileName, ".json")) {
             fileName += ".json";
         }
@@ -533,16 +551,20 @@ std::tuple<std::vector<Task>, std::filesystem::path, json> TaskMNGR::loadFile(fs
         }
 
         Color("Enter the file name:\n> ", "blue");
-        std::getline(cin, fileName);
+        readLine(fileName);
         if (!endsWith(fileName, ".json")) {
             fileName += ".json";
         }
     }
-    fs::path fullPath = fs::path(folderPath) / fileName;
-    string path_string = fullPath.string();
+    fs::path fullPath = fs::u8path(folderPath) / fs::u8path(fileName);
+    string path_string = fullPath.u8string();
 
     if (!fs::exists(fullPath)) {
         Color("File does not exist.\n", "red");
+    }
+
+    if (isFileEmpty(path_string)) {
+        return {tasks, fullPath, jsonFile};
     }
 
     ifstream fileIn(fullPath);
@@ -554,6 +576,7 @@ std::tuple<std::vector<Task>, std::filesystem::path, json> TaskMNGR::loadFile(fs
             Color("JSON parse error: ", "red", true);
             Color(e.what(), "red", true);
             Color("\n", "red", true);
+            return {};
         }
     }
     else {
@@ -575,8 +598,7 @@ std::tuple<std::vector<Task>, std::filesystem::path, json> TaskMNGR::loadFile(fs
 }
 
 fstream TaskMNGR::saveFile(fs::path folderPath){
-    std::string fileName = "config.cfg";
-    fs::path defaultPath = fs::current_path() / fileName;
+    fs::path defaultPath = fs::u8path(getConfigPath());
 
     std::ofstream gConfig(defaultPath);
     if (!gConfig.is_open()) {
@@ -584,14 +606,13 @@ fstream TaskMNGR::saveFile(fs::path folderPath){
         return std::fstream();
     }
 
-    gConfig << folderPath.string();
+    gConfig << folderPath.u8string();
     gConfig.close();
     return std::fstream();
 }
 
 fstream TaskMNGR::resetFilePath() {
-    std::string fileName = "config.cfg";
-    fs::path defaultPath = fs::current_path() / fileName;
+    fs::path defaultPath = fs::u8path(getConfigPath());
 
     std::ofstream gConfig(defaultPath);
     if (!gConfig.is_open()) {
@@ -599,7 +620,7 @@ fstream TaskMNGR::resetFilePath() {
         return std::fstream();
     }
 
-    gConfig << "";
+    gConfig << defaultPath.parent_path().u8string();
 	gConfig.close();
     return std::fstream();
 }
@@ -627,7 +648,7 @@ bool endsWith(const string& fullString, const string& ending){ //https://www.gee
 }
 
 std::string TaskMNGR::getFolderPathFromConfig() {
-    std::ifstream cfg("config.cfg");
+    std::ifstream cfg(fs::u8path(getConfigPath()));
     std::string path;
     if (cfg && std::getline(cfg, path)) {
         return path;
@@ -636,7 +657,10 @@ std::string TaskMNGR::getFolderPathFromConfig() {
 }
 
 bool TaskMNGR::isFileEmpty(const std::string& filename) {
-    std::ifstream file(filename, std::ios::ate);
+    std::ifstream file(fs::u8path(filename), std::ios::ate);
+    if (!file.is_open()) {
+        return true;
+    }
     return file.tellg() == 0;
 }
 

@@ -41,7 +41,7 @@
 - ✅ Add, edit, delete, and list tasks
 - ✅ Tag-based filtering and management
 - ✅ Search by description, tags, due date, priority, or ID
-- ✅ Configurable file path storage using `config.cfg`
+- ✅ Configurable file path storage using `config.cfg` (saved in `%APPDATA%\TaskForge`)
 - ✅ JSON-based persistence using `nlohmann/json`
 - ✅ Color-coded CLI output (Windows/macOS/Linux compatible)
 - ✅ Built with modern C++17 and `std::filesystem`
@@ -110,7 +110,6 @@ TaskForge >> quit
 │   ├── TaskManager.cpp    ← Core logic (add/edit/delete/search)
 │   ├── commands.cpp       ← CLI parsing and command routing
 ├── main.cpp               ← CLI entry point
-├── config.cfg             ← Path to task storage file (auto-generated)
 ├── tasks.json             ← JSON data store for tasks
 ├── CMakeLists.txt         ← CMake build configuration
 ├── README.md              ← Project documentation
