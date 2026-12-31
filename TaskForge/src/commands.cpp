@@ -3,6 +3,8 @@
 #include <iostream>
 #include <sstream>
 #include <vector>
+#include <algorithm>
+#include <filesystem>
 #include "../include/colors.h"
 #include "../include/TaskManager.h"
 
@@ -51,7 +53,9 @@ void Commands() {
 
 	do {
 		cout << "TaskForge >> ";
-		getline(cin, input);
+		if (!readLine(input)) {
+			return;
+		}
 		auto tokens = splitInput(input);
 
 		if (tokens.empty()) {
@@ -138,16 +142,8 @@ void Commands() {
 			break;
 
 		case path:
-			if (tokens.size() > 2) {
-				Color("Please provide a folder path.\n", "red");
-				break;
-			}
-			else if (tokens.size() == 1) {
-				ifstream configFile("config.cfg");
-				if (configFile.is_open()) {
-					getline(configFile, folderPath);
-					configFile.close();
-				}
+			if (tokens.size() == 1) {
+				folderPath = TaskManager.getFolderPathFromConfig();
 				Color("Current folder path: ", "green");
 				Color(folderPath, "bright_green");
 				Color("\n", "green");
@@ -155,10 +151,22 @@ void Commands() {
 				TaskManager.resetFilePath();
 			}
 			else{
+				folderPath = tokens[1];
+				for (int i = 2; i < tokens.size(); i++) {
+					folderPath += " " + tokens[i];
+				}
+				folderPath.erase(remove(folderPath.begin(), folderPath.end(), '"'), folderPath.end());
+
+				if (!filesystem::is_directory(filesystem::u8path(folderPath))) {
+					Color("That folder does not exist.\n", "red");
+					break;
+				}
+
+				folderPath = filesystem::absolute(filesystem::u8path(folderPath)).u8string();
 				Color("Setting folder path to: ", "green");
-				Color(tokens[1], "bright_green");
+				Color(folderPath, "bright_green");
 				Color("\n", "green");
-				TaskManager.saveFile(tokens[1]);
+				TaskManager.saveFile(filesystem::u8path(folderPath));
 			}
 			break;
 
@@ -167,5 +175,5 @@ void Commands() {
 			break;
 		}
 
-	} while (getCommand(splitInput(input)[0]) != quit);
+	} while (true);
 }

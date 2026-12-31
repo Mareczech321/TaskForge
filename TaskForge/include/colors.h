@@ -16,6 +16,25 @@ inline void enableVirtualTerminal() {
     SetConsoleMode(hOut, dwMode);
 }
 
+inline bool readLine(string& text) {
+    if (!std::getline(cin, text)) {
+        return false;
+    }
+    if (text.empty()) {
+        return true;
+    }
+
+    UINT codePage = GetConsoleCP();
+    int size = MultiByteToWideChar(codePage, 0, text.c_str(), (int)text.size(), nullptr, 0);
+    wstring wide(size, L' ');
+    MultiByteToWideChar(codePage, 0, text.c_str(), (int)text.size(), &wide[0], size);
+
+    size = WideCharToMultiByte(CP_UTF8, 0, wide.c_str(), (int)wide.size(), nullptr, 0, nullptr, nullptr);
+    text.assign(size, ' ');
+    WideCharToMultiByte(CP_UTF8, 0, wide.c_str(), (int)wide.size(), &text[0], size, nullptr, nullptr);
+    return true;
+}
+
 // Print text in a specified color
 template <typename T>
 void Color(const T& text, const std::string& color, bool warning = false) {
